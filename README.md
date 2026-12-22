@@ -151,3 +151,8 @@ docs/    spec, decisions, media
 Design, architecture decisions and hardware bring-up: Batuhan Özkaner.
 An AI assistant (Claude) helped write test scaffolding, scripts and parts of
 the documentation. 8x8 font: font8x8_basic by Daniel Hepper (public domain).
+
+## License
+
+MIT, see [LICENSE](LICENSE). The 8x8 font is public domain. The files in `hw/reports/` are
+Vivado output.
