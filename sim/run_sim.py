@@ -29,8 +29,8 @@ from yuv import read_frames  # noqa: E402
 VIVADO_BIN = Path(os.environ.get("VIVADO_BIN", r"D:\AMDDesignTools\2025.2\Vivado\bin"))
 BUILD = ROOT / "sim" / "build"
 VHDL = ["video_pkg.vhd", "axis_skid.vhd", "axis_fifo.vhd", "luma.vhd", "win3x3_filter.vhd", "bram_banked.vhd",
-        "motion_detect.vhd", "ccl_bbox.vhd", "overlay.vhd", "upscale2x.vhd"]
-RTL = ["stream_adapt.sv", "vproc_regs.sv", "vproc_top.sv"]
+        "motion_detect.vhd", "ccl_bbox.vhd", "overlay.vhd", "upscale2x.vhd", "stream_adapt.vhd", "vproc_regs.vhd"]
+RTL = ["vproc_top.sv"]
 CLIP = ROOT / "clips" / "syn_busy.yuv"
 # output tdata width per DUT (the TB masks the rest of its 64-bit bus)
 OBITS = dict(gauss=24, sobel=24, erode=17, dilate=17, motion=25, ccl=17, overlay=16,
