@@ -28,9 +28,10 @@ from yuv import read_frames  # noqa: E402
 
 VIVADO_BIN = Path(os.environ.get("VIVADO_BIN", r"D:\AMDDesignTools\2025.2\Vivado\bin"))
 BUILD = ROOT / "sim" / "build"
-VHDL = ["video_pkg.vhd", "axis_skid.vhd", "axis_fifo.vhd", "luma.vhd", "win3x3_filter.vhd", "bram_banked.vhd",
-        "motion_detect.vhd", "ccl_bbox.vhd", "overlay.vhd", "upscale2x.vhd", "stream_adapt.vhd", "vproc_regs.vhd"]
-RTL = ["vproc_top.sv"]
+# compile order: a file comes after everything it uses
+RTL = ["video_pkg.vhd", "axis_skid.vhd", "axis_fifo.vhd", "luma.vhd", "win3x3_filter.vhd", "bram_banked.vhd",
+       "motion_detect.vhd", "ccl_bbox.vhd", "overlay.vhd", "upscale2x.vhd", "stream_adapt.vhd", "vproc_regs.vhd",
+       "vproc_top.vhd"]
 CLIP = ROOT / "clips" / "syn_busy.yuv"
 # output tdata width per DUT (the TB masks the rest of its 64-bit bus)
 OBITS = dict(gauss=24, sobel=24, erode=17, dilate=17, motion=25, ccl=17, overlay=16,
@@ -95,14 +96,13 @@ def compile_dut(dut):
     wd.mkdir(parents=True, exist_ok=True)
     if dut in _compiled:
         return wd, snap
-    if "_xvlog" not in _compiled:
-        run([tool("xvhdl"), "--2008", "--nolog"] + [str(ROOT / "rtl" / f) for f in VHDL], wd)
-        srcs = [str(ROOT / "rtl" / f) for f in RTL] + [str(ROOT / "tb" / "tb_block.sv")]
-        run([tool("xvlog"), "--sv", "--nolog"] + srcs, wd)
-        _compiled.add("_xvlog")
+    if "_xvhdl" not in _compiled:
+        srcs = [str(ROOT / "rtl" / f) for f in RTL] + [str(ROOT / "tb" / "tb_block.vhd")]
+        run([tool("xvhdl"), "--2008", "--nolog"] + srcs, wd)
+        _compiled.add("_xvhdl")
     # options go through a file: the .bat wrappers split arguments at '='
     (wd / f"elab_{dut}.opt").write_text(
-        f'tb_block -generic_top "DUTN={list(OBITS).index(dut)}" -s {snap} --O2 --nolog -timescale 1ns/1ps\n')
+        f'tb_block -generic_top "DUTN={list(OBITS).index(dut)}" -s {snap} --O2 --nolog\n')
     run([tool("xelab"), "-f", f"elab_{dut}.opt"], wd)
     _compiled.add(dut)
     return wd, snap
@@ -127,9 +127,9 @@ def simulate(test, dut, data, user, last, **plus):
         args.append(f"BOX={(td / 'boxes.txt').as_posix()}")
     plus.setdefault("OBITS", OBITS[dut])
     args += [f"{k}={v}" for k, v in plus.items()]
-    opt = td / "xsim.opt"
-    opt.write_text(f"{snap} -R --nolog " + " ".join(f'-testplusarg "{a}"' for a in args) + "\n")
-    cmd = [tool("xsim"), "-f", str(opt)]
+    # VHDL has no plusargs: the testbench reads its settings from this file
+    (wd / "tb_args.txt").write_text("\n".join(args) + "\n", newline="\n")
+    cmd = [tool("xsim"), snap, "-R", "--nolog"]
     t0 = time.time()
     out = run(cmd, wd)
     log = [l for l in out.splitlines() if l.startswith(("TB_DONE", "ERR=", "FRAMES=", "CYCLES=", "VERSION="))]
