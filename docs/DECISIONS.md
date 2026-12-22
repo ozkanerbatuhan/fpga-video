@@ -110,7 +110,7 @@ when |g - bg| < 16: a 15-level dead zone, bigger than the threshold.
 4 fractional bits shrink the dead zone to < 1 level.
 </details>
 
-**Q4.3** Why is the background update `>>>` (arithmetic shift, floor) and
+**Q4.3** Why is the background update `shift_right` on a signed value (floor) and
 not division?
 <details><summary>Answer</summary>
 Free in hardware, and the model reproduces it exactly with

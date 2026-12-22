@@ -28,15 +28,15 @@ flowchart LR
 
 | Block | What it does | RTL |
 |---|---|---|
-| luma | Y from YUYV (or BT.601 from RGB) | `rtl/luma.sv` |
-| Gauss | 3x3 binomial, round half up, edge replication | `rtl/win3x3_filter.sv` |
-| Sobel | L1 magnitude, run-time shift, saturation | `rtl/win3x3_filter.sv` |
-| motion | background Q8.4 in BRAM, EMA update, threshold | `rtl/motion_detect.sv`, `rtl/bram_banked.sv` |
-| morphology | erode, dilate, dilate (3x3, binary) | `rtl/win3x3_filter.sv` |
-| labelling | single-pass 8-connected union-find, box + area per root, top-8 | `rtl/ccl_bbox.sv` |
-| overlay | mode select, 2 px box outlines, 16-char text (8x8 font) | `rtl/overlay.sv` |
-| control | AXI4-Lite registers, run-time thresholds and modes | `rtl/vproc_regs.sv` |
-| display | 2x nearest upscaler, 4:2:2-correct chroma | `rtl/upscale2x.sv` |
+| luma | Y from YUYV (or BT.601 from RGB) | `rtl/luma.vhd` |
+| Gauss | 3x3 binomial, round half up, edge replication | `rtl/win3x3_filter.vhd` |
+| Sobel | L1 magnitude, run-time shift, saturation | `rtl/win3x3_filter.vhd` |
+| motion | background Q8.4 in BRAM, EMA update, threshold | `rtl/motion_detect.vhd`, `rtl/bram_banked.vhd` |
+| morphology | erode, dilate, dilate (3x3, binary) | `rtl/win3x3_filter.vhd` |
+| labelling | single-pass 8-connected union-find, box + area per root, top-8 | `rtl/ccl_bbox.vhd` |
+| overlay | mode select, 2 px box outlines, 16-char text (8x8 font) | `rtl/overlay.vhd` |
+| control | AXI4-Lite registers, run-time thresholds and modes | `rtl/vproc_regs.vhd` |
+| display | 2x nearest upscaler, 4:2:2-correct chroma | `rtl/upscale2x.vhd` |
 
 One window generator (two line buffers, flush steps for the right and bottom
 border) serves Gauss, Sobel, erode and dilate. Each stage carries the pixels
@@ -82,9 +82,9 @@ board reports for every frame with the model.
 | | |
 |---|---|
 | Processing clock | 148.5 MHz (the 1080p60 pixel rate), display 74.25 MHz (720p60) |
-| Setup / hold slack | WNS **+0.169 ns**, WHS +0.016 ns, 0 failing endpoints |
-| Whole design | 13 090 LUT (24.6 %), 14 374 FF (13.5 %), 104 / 140 BRAM tiles, 0 DSP |
-| Pipeline (vproc) | 5 728 LUT; background model 57 BRAM banks (230 400 x 12 bit) |
+| Setup / hold slack | WNS **+0.185 ns**, WHS +0.022 ns, 0 failing endpoints |
+| Whole design | 13 116 LUT (24.7 %), 14 398 FF (13.5 %), 104 / 140 BRAM tiles, 0 DSP |
+| Pipeline (vproc) | 5 740 LUT; background model 57 BRAM banks (230 400 x 12 bit) |
 | Power (report_power) | 2.31 W on chip, of which the PS7 is the largest part |
 | CDC | one data crossing (AXI4-Stream to video out FIFO); report_cdc: no critical/warning entries |
 
@@ -97,6 +97,11 @@ failing-path groups (`hw/timing_groups.tcl`), not by tool strategies:
 | 2 | -1.84 ns | background RAM write data fanned out to 57 BRAMs; box-table BRAM output fed comparators directly |
 | 3 | -0.76 ns | clock enable to ~114 BRAMs replaced by credit-based flow control; LUTRAM/BRAM write ports registered; overlay split into 3 stages |
 | 4 | **+0.17 ns** | labeller decode cycle for foreground pixels; box merge precomputed; DMA length counter 23 -> 20 bit |
+
+These runs were made with the original SystemVerilog sources (commit `be7ba69`).
+The RTL was then translated to VHDL block by block, same entities, ports and
+latency, and each block was compared with its original in lockstep under random
+stimulus. The VHDL closed timing in its first run; the table above shows its numbers.
 
 ### Simulation (148.5 MHz model clock)
 
@@ -134,7 +139,7 @@ python host/ctl.py mode 3                                    # sobel view, see c
 ## Layout
 
 ```
-model/   golden model, font            rtl/   SystemVerilog
+model/   golden model, font            rtl/   VHDL-2008
 tb/      testbench                     sim/   test runner and comparator
 hw/      block design, XDC, reports    sw/    firmware, Vitis and boot scripts
 host/    PC sender, control, emulator  tools/ clips, memory init
