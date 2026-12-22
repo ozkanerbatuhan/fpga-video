@@ -14,9 +14,11 @@ file mkdir $rdir
 set_param board.repoPaths [list "$::env(APPDATA)/Xilinx/Vivado/2025.2/xhub/board_store/xilinx_board_store/XilinxBoardStore/Vivado/2025.2/boards"]
 create_project video $bdir -part xc7z020clg484-1 -force
 set_property board_part avnet.com:zedboard:part0:1.4 [current_project]
-set_property target_language Verilog [current_project]
+set_property target_language VHDL [current_project]
 
-add_files [glob $root/rtl/*.sv] [glob $root/hw/hdl/*.v] $root/rtl/font8x8.mem
+add_files [glob $root/rtl/*.vhd] [glob $root/hw/hdl/*.vhd] $root/rtl/font8x8.mem
+# the pipeline is VHDL-2008; the module-reference wrappers in hw/hdl stay VHDL-93
+set_property file_type {VHDL 2008} [get_files $root/rtl/*.vhd]
 set_property file_type {Memory File} [get_files font8x8.mem]
 add_files -fileset constrs_1 $root/hw/zedboard_video.xdc
 update_compile_order -fileset sources_1
@@ -176,7 +178,7 @@ save_bd_design
 write_bd_tcl -force $rdir/system_bd.tcl
 
 make_wrapper -files [get_files system.bd] -top
-add_files -norecurse [file join $bdir video.gen sources_1 bd system hdl system_wrapper.v]
+add_files -norecurse [file join $bdir video.gen sources_1 bd system hdl system_wrapper.vhd]
 set_property top system_wrapper [current_fileset]
 update_compile_order -fileset sources_1
 
