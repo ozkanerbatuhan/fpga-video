@@ -24,12 +24,14 @@ entity hdmi_out is
     hd_de            : out std_logic;
     led              : out std_logic_vector(3 downto 0)
   );
-
-  attribute X_INTERFACE_IGNORE : string;
-  attribute X_INTERFACE_IGNORE of hd_clk : signal is "true";
 end entity;
 
 architecture rtl of hdmi_out is
+
+  -- hd_clk is a forwarded clock pin, not a clock interface of the block design.
+  -- Vivado honours this attribute only here; in the entity it is ignored.
+  attribute X_INTERFACE_IGNORE : string;
+  attribute X_INTERFACE_IGNORE of hd_clk : signal is "true";
 
   -- two-stage synchroniser for the GPIO bits
   signal ctrl_q1, ctrl_q2 : std_logic_vector(4 downto 0);

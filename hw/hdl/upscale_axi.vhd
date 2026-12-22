@@ -17,13 +17,14 @@ entity upscale_axi is
     m_axis_tvalid : out std_logic;
     m_axis_tready : in  std_logic
   );
-
-  attribute X_INTERFACE_PARAMETER : string;
-  attribute X_INTERFACE_PARAMETER of aclk : signal is
-    "ASSOCIATED_BUSIF s_axis:m_axis, ASSOCIATED_RESET aresetn";
 end entity;
 
 architecture rtl of upscale_axi is
+
+  -- Vivado reads interface attributes only from the architecture, not from the entity
+  attribute X_INTERFACE_PARAMETER : string;
+  attribute X_INTERFACE_PARAMETER of aclk : signal is
+    "ASSOCIATED_BUSIF s_axis:m_axis, ASSOCIATED_RESET aresetn";
 
   signal rst : std_logic := '1';
 
