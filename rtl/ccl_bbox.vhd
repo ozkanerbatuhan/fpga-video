@@ -143,9 +143,8 @@ architecture rtl of ccl_bbox is
   );
   signal st : state_t;
 
-  -- tables, one write port each. lb is rounded up to a power of two so that every
-  -- address the x counter can produce exists.
-  type lb_mem_t  is array (0 to 2**XW-1) of label_t;
+  -- tables, one write port each
+  type lb_mem_t  is array (0 to MAX_W-1) of label_t;
   type par_mem_t is array (0 to 2**LW-1) of label_t;
   type bbt_mem_t is array (0 to 2**LW-1) of std_logic_vector(BW-1 downto 0);
   signal lb  : lb_mem_t;                              -- previous-row labels
@@ -184,6 +183,7 @@ architecture rtl of ccl_bbox is
 
   -- neighbours
   signal left_r, saved_u        : label_t;
+  signal lb_u, lb_ur            : label_t;            -- previous row: above, above right
   signal n_u, n_ur, n_ul, n_l   : label_t;            -- of the pixel at the input
   signal nu_r, nur_r, nul_r, nl_r : label_t;          -- of the current foreground pixel
   signal lft, a0, b0            : label_t;            -- candidates to join
@@ -279,9 +279,14 @@ begin
   eol   <= to_sl(unsigned(width) = 1) when (s_tuser = '1') else x_last;
   eof   <= eol and to_sl(unsigned(height) = 1) when (s_tuser = '1') else eol and y_last;
 
+  -- x_p1 is one past the table at the end of a full-width line. That value is never used,
+  -- so it is a don't care ('-'): no logic in hardware, no range error in simulation.
+  lb_u  <= lb(to_integer(x(XW-1 downto 0)))    when (x(XW-1 downto 0) < MAX_W)    else (others => '-');
+  lb_ur <= lb(to_integer(x_p1(XW-1 downto 0))) when (x_p1(XW-1 downto 0) < MAX_W) else (others => '-');
+
   -- neighbours outside the frame count as background (0)
-  n_u   <= lb(to_integer(x(XW-1 downto 0)))    when (row0 = '0')                else (others => '0');
-  n_ur  <= lb(to_integer(x_p1(XW-1 downto 0))) when (row0 = '0' and eol = '0')  else (others => '0');
+  n_u   <= lb_u                                when (row0 = '0')                else (others => '0');
+  n_ur  <= lb_ur                               when (row0 = '0' and eol = '0')  else (others => '0');
   n_ul  <= saved_u                             when (row0 = '0' and col0 = '0') else (others => '0');
   n_l   <= left_r                              when (col0 = '0')                else (others => '0');
 
