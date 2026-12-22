@@ -28,8 +28,9 @@ from yuv import read_frames  # noqa: E402
 
 VIVADO_BIN = Path(os.environ.get("VIVADO_BIN", r"D:\AMDDesignTools\2025.2\Vivado\bin"))
 BUILD = ROOT / "sim" / "build"
-RTL = ["axis_skid.sv", "axis_fifo.sv", "bram_banked.sv", "win3x3_filter.sv", "motion_detect.sv", "ccl_bbox.sv", "overlay.sv",
-       "luma.sv", "stream_adapt.sv", "vproc_regs.sv", "vproc_top.sv", "upscale2x.sv"]
+VHDL = ["video_pkg.vhd", "axis_skid.vhd", "axis_fifo.vhd", "luma.vhd"]
+RTL = ["bram_banked.sv", "win3x3_filter.sv", "motion_detect.sv", "ccl_bbox.sv", "overlay.sv",
+       "stream_adapt.sv", "vproc_regs.sv", "vproc_top.sv", "upscale2x.sv"]
 CLIP = ROOT / "clips" / "syn_busy.yuv"
 # output tdata width per DUT (the TB masks the rest of its 64-bit bus)
 OBITS = dict(gauss=24, sobel=24, erode=17, dilate=17, motion=25, ccl=17, overlay=16,
@@ -95,6 +96,7 @@ def compile_dut(dut):
     if dut in _compiled:
         return wd, snap
     if "_xvlog" not in _compiled:
+        run([tool("xvhdl"), "--2008", "--nolog"] + [str(ROOT / "rtl" / f) for f in VHDL], wd)
         srcs = [str(ROOT / "rtl" / f) for f in RTL] + [str(ROOT / "tb" / "tb_block.sv")]
         run([tool("xvlog"), "--sv", "--nolog"] + srcs, wd)
         _compiled.add("_xvlog")

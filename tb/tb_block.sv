@@ -105,7 +105,7 @@ module tb_block;
                 .clk, .rst, .s_tdata(s_tdata[15:0]), .s_tuser, .s_tlast, .s_tvalid, .s_tready,
                 .m_tdata(m_tdata[23:0]), .m_tuser, .m_tlast, .m_tvalid, .m_tready);
         end else if (DUT == "luma_rgb") begin : d
-            luma #(.FMT("RGB")) u (
+            luma #(.FMT("RGB"), .IW(24)) u (
                 .clk, .rst, .s_tdata(s_tdata[23:0]), .s_tuser, .s_tlast, .s_tvalid, .s_tready,
                 .m_tdata(m_tdata[31:0]), .m_tuser, .m_tlast, .m_tvalid, .m_tready);
         end else if (DUT == "upscale") begin : d
